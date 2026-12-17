@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title><%= title %> | DISMACC</title><link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css"><link rel="stylesheet" href="/static/css/app.css"></head>
+<body><div class="shell">
+<% if(user){ const active=(url)=>currentPath===url||(url!=='/administracion'&&url!=='/dashboard'&&currentPath.startsWith(url+'/')); %>
+<aside><a class="brand" href="/">DISMACC<span>GESTIÓN COMERCIAL</span></a>
+<nav aria-label="Menú principal">
+<% const groups=user.rol==='cliente'?[['Portal del cliente',[['/mi-cuenta','Mi cuenta']]]]:[
+['Operaciones',[['/dashboard','Panel comercial'],['/ventas','Ventas'],['/creditos','Créditos'],['/cobranzas','Cobranzas']]],
+['Catálogos',[['/productos','Productos'],['/clientes','Clientes']]],
+...(user.rol==='administrador'?[['Análisis',[['/reportes','Reportes']]],['Administración',[['/administracion','Sucursales y segmentos'],['/administracion/usuarios','Usuarios'],['/administracion/credito','Políticas y planes'],['/administracion/bitacora','Bitácora'],['/administracion/respaldo','Descargar respaldo']]]]:[])
+]; for(const [caption,links] of groups){ %>
+<div class="nav-group"><div class="nav-caption"><%= caption %></div>
+<% for(const [url,label] of links){ %><a href="<%= url %>" class="<%= active(url)?'nav-active':'' %>" <%- active(url)?'aria-current="page"':'' %>><%= label %></a><% } %>
+</div><% } %></nav>
+<div class="account"><div class="avatar" aria-hidden="true"><%= user.nombre.slice(0,1).toUpperCase() %></div><div><strong><%= user.nombre %></strong><small><%= user.rol %></small></div><form action="/logout" method="post"><input type="hidden" name="_csrf" value="<%= csrf %>"><button class="btn btn-sm btn-outline-light">Cerrar sesión</button></form></div>
+</aside><% } %>
+<main class="content <%= user?'':'anonymous' %>">
+<% if(flash){ %><div class="alert alert-success"><%= flash %></div><% } %>

@@ -1,0 +1,1 @@
+<div class="row g-3 mb-4"><% for(const [label,value] of stats){ %><div class="col-sm-6 col-xl-3"><div class="panel metric <%= /vencido|mora|Cargos/.test(label)?'danger':'' %>"><span><%= label %></span><strong><%= value %></strong></div></div><% } %></div>

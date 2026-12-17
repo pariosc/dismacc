@@ -1,0 +1,5 @@
+# Prompt inicial para Codex
+
+Lee AGENTS.md y todos los archivos de docs/ y database/. Vamos a implementar DISMACC como aplicación MVC monolítica con Node.js, Express, EJS, Bootstrap 5, SQLite/better-sqlite3 y Chart.js. Respeta alcance y prioridades; no inventes inventario, API separada, SIAT ni dependencias innecesarias. Hay 19 tablas, tres roles, sucursales múltiples, créditos globales por cliente y portal de consulta.
+
+Comienza exclusivamente con la etapa 1 del PLAN_DESARROLLO.md. Inicializa proyecto, configuración, base de datos, seeds, autenticación y autorización, layout, sucursales, catálogo jerárquico, marcas y clientes. Implementa datos ficticios y script de usuarios demo con bcrypt. Ejecuta pruebas de la etapa, incluyendo restricciones de roles y sucursales. Documenta comandos de ejecución, resultados reales y archivos modificados. No avances a ventas y créditos hasta terminar esta etapa. Si encuentras una inconsistencia, corrígela de manera mínima y documentada sin modificar el alcance.

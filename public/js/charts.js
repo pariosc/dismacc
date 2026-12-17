@@ -1,0 +1,5 @@
+if(window.Chart)for(const el of document.querySelectorAll('.finance-chart')){
+  const kind=el.dataset.kind, donut=kind==='doughnut';
+  const currency=v=>new Intl.NumberFormat('es-BO',{style:'currency',currency:'BOB',maximumFractionDigits:2}).format(v);
+  new Chart(el,{type:kind,data:{labels:JSON.parse(el.dataset.labels),datasets:[{label:'Bolivianos',data:JSON.parse(el.dataset.values),backgroundColor:donut?['#12848b','#e5a448','#527ca1','#9eb8c9','#c46b63']:kind==='line'?'#12848b19':'#12848b',borderColor:donut?'#fff':'#12848b',borderWidth:donut?2:kind==='line'?3:0,borderRadius:kind==='bar'?6:0,pointRadius:kind==='line'?4:0,tension:.25,fill:kind==='line'}]},options:{animation:false,responsive:true,maintainAspectRatio:false,plugins:{legend:{display:donut,labels:{usePointStyle:true,padding:20}},tooltip:{callbacks:{label:c=>currency(c.parsed.y??c.parsed)}}},...(donut?{cutout:'65%'}:{scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:'#e8edf2'},ticks:{callback:v=>'Bs '+Number(v).toLocaleString('es-BO')}}}})}});
+}

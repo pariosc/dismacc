@@ -1,0 +1,32 @@
+# Reglas de negocio
+
+## Ventas y sucursales
+- Al menos un producto activo, cantidades enteras positivas, precios positivos capturados del catálogo por servidor, descuento por detalle no mayor al bruto. Total > 0. Descuentos autorizados por administrador (decisión provisional: vendedor sin descuentos hasta definir política).
+- Venta contado: pago inmediato igual al total, cliente opcional. Crédito: cliente activo con línea activa y disponible, inicial >=0 y menor al total. Sin método si inicial = 0. Efectivo/QR/transferencia, sin integración bancaria ni pagos mixtos. No duplicar inicial como cobranza posterior.
+- Sucursales comparten productos, precios, clientes y líneas. Vendedor asignado a una sucursal activa; admin selecciona sucursal explícita. Guardar sucursal en cada venta y pago. No cambiar el origen histórico si el vendedor se traslada. Cliente compra y paga en diferentes sucursales.
+- Venta confirmada no editable. Anular con motivo y administrador; sin cobranzas posteriores activas en ninguna de sus cuotas. Si un pago afecta varias compras, se revierte completo antes de anular la venta. No automatizar devoluciones de efectivo.
+
+## Crédito y cuotas
+- Una línea reutilizable por cliente. Disponible=max(0,límite-capital pendiente); penalizaciones fuera del límite. Solo pagos de capital liberan cupo. Validar el saldo financiado dentro de transacción IMMEDIATE. No admitir nueva deuda de cliente suspendido/bloqueado/inactivo.
+- Capital=total-inicial. 1 a 12 cuotas según límite de línea, única para 1 cuota, semanal 7 días, quincenal 15 días, mensual anclada al día original ajustado al último día del mes. Primera fecha posterior a venta. Plantilla opcional, condiciones pactadas copiadas al crédito. Sin interés ordinario.
+- Dividir centavos con cociente entero y ajustar última cuota; rechazar si capital en centavos < número de cuotas. Suma exacta. Mantener precios y condiciones históricas. Estados dinámicos, no duplicar saldos.
+
+## Cobranza
+- Registrar importe positivo hasta deuda total (capital + penalizaciones pendientes), mismo cliente. No saldo a favor. Pago automático: ordenar cuotas por vencimiento, fecha de venta, id de cuota; capital primero y penalización de esa cuota después. Puede llegar a cuotas futuras. Selección manual P2: mismo orden dentro de selección, no exceder sus obligaciones. Pago total = monto total vigente. Mostrar vista previa y recalcular antes de confirmar.
+- Suma aplicaciones = pago; capital por cuota <= saldo de capital, cargos <= saldo de penalización. Validar ambas condiciones y titularidad en transacción; no insertar aplicaciones a pagos o ventas anulados. No permitir edición ni borrado de pagos. Registrar fecha y hora del servidor, sin fechas retroactivas desde UI normal.
+- Anulación completa por admin con motivo y auditoría, restaura saldos. No anular pagos de penalización ya exonerada si ello exige alterar un movimiento previo: restaurar solo lo efectivamente pagado, mantener exoneración histórica. No generar nuevamente un cargo ya registrado.
+
+## Mora y penalización
+- Fecha local <= vencimiento: vigente; después: vencida. Mora: fecha local > vencimiento + gracia y capital positivo. Política pactada (snapshot en crédito) determina bloqueo. Para esta versión bloquear por capital en mora, no por penalización residual aislada; suspensión administrativa independiente. Compras al contado y cobranzas permitidas aun con bloqueo.
+- Penalización deshabilitada por defecto. Una por cuota, fija en centavos o porcentaje único en puntos básicos (100 = 1%); redondeo al centavo más próximo, mitad hacia arriba, sin capitalización. No cargo de cero centavos. No representar como tasas reales de DISMAC; validar contrato y normativa antes de cualquier uso real.
+- Fecha efectiva inicial = día siguiente a vencimiento + gracia. Reconstruir saldo al cierre del día anterior mediante aplicaciones y fechas de confirmación/anulación. Si la aplicación estuvo apagada, generar el cargo debido con esa fecha efectiva, no con fecha de consulta; registrar también fecha real de creación. Si se pagó puntualmente y después se anula un pago reabriendo una cuota fuera de gracia, usar la fecha de reversión y el capital reabierto si aún no existe cargo. No recalcular retrospectivamente cargos ya emitidos; registrar correcciones autorizadas. No generar cargos para ventas anuladas.
+- Sin cron externo: reconciliar mora en inicio y antes de lecturas financieras y escrituras de crédito/cobranza, con transacción e índice único de cuota. Si solo quedan penalizaciones, mostrar saldo de cargos separado y no clasificar como capital vencido. Exonerar únicamente todo el saldo de penalización pendiente, una vez, con motivo y usuario; no es ingreso. Si después se anula un pago previo de esa penalización, queda de nuevo saldo exigible; una segunda exoneración queda fuera del MVP.
+
+## Portal y permisos
+- Cuenta cliente única, ligada al registro cliente. Cliente inactivo o usuario inactivo no accede. Solo consultas propias mediante cliente_id de sesión validado en DB, no parámetros externos. Sin registro público, compras ni pagos web. Vendedor: historiales generales propios, cuenta corriente global de clientes para atención, cartera operativa sin acceso a reportes gerenciales. Admin global.
+- Inactivar sucursal impide nuevas operaciones, no elimina historial. No inactivar cliente con obligaciones sin mantener posibilidad de cobranza por personal interno. Verificar permisos en todas las rutas GET y POST, incluidas impresión/exportación.
+
+## Reportes
+- Ventas = total de confirmadas por fecha comercial de venta. Cobranza = pagos posteriores confirmados por fecha de cobro. Ingresos efectivos = pago inmediato de ventas + cobranzas, sin duplicar inicial. Separar capital y cargos; excluir anulaciones en reportes actuales.
+- Cartera vigente/vencida = capital pendiente por fecha de corte local actual; índice mora=capital vencido/cartera total (N/A si cero). Clientes morosos: capital fuera de gracia. Proyección: capital futuro por vencimiento. Antigüedad: 1–30,31–60,61–90,>90 días.
+- Sucursal en venta/cartera = origen; sucursal en cobranza/ingresos = recepción. Nunca aplicar filtro de sucursal a la línea global. Estado de cuenta actual consolidado: cargo financiado neto de inicial, penalizaciones, abonos y exoneraciones; movimientos anulados separados como historial de auditoría. Reportes históricos de cartera a fecha pasada no incluidos; filtros temporales para flujos, no fingir snapshots históricos.

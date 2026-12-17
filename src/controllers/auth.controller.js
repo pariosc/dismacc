@@ -1,0 +1,5 @@
+const bcrypt=require('bcrypt');const users=require('../models/user.model');const crypto=require('node:crypto');const dummy=bcrypt.hashSync(crypto.randomBytes(20).toString('hex'),12);
+const home=u=>u.rol==='cliente'?'/mi-cuenta':'/dashboard';
+function login(req,res){if(req.user)return res.redirect(home(req.user));res.render('login',{title:'Iniciar sesión',error:null});}
+async function authenticate(req,res,next){try{const name=String(req.body.username||'').trim(),password=String(req.body.password||'');const u=users.byName(name);const valid=Buffer.byteLength(password)<=72&&await bcrypt.compare(password,u?.password_hash||dummy);if(!valid||!u||!users.current(u.id))return res.status(401).render('login',{title:'Iniciar sesión',error:'Credenciales incorrectas o cuenta deshabilitada.'});req.session.regenerate(err=>{if(err)return next(err);req.session.uid=u.id;req.session.save(err=>err?next(err):res.redirect(home(u)));});}catch(e){next(e);}}
+function logout(req,res,next){req.session.destroy(err=>{if(err)return next(err);res.clearCookie('dismacc.sid');res.redirect('/login');});}module.exports={home,login,authenticate,logout};
